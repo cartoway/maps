@@ -6,7 +6,10 @@ set -e
 # 55.10 Hôtel
 # 56.10 Restaurant
 NAF="45.20 55.10 56.10"
-NAF_REGEX="45\.20|55\.10|56\.10"
+# Between 5 and 6 January 2027, the NAF 2025 codes replace these NAF rev. 2 codes in the Sirene files:
+# 45.20 becomes 95.31, 56.10 becomes 56.11 and 56.12. Match both, the layers keep their names.
+declare -A NAF_CODES=(["45.20"]="45[.]20|95[.]31" ["55.10"]="55[.]10" ["56.10"]="56[.]10|56[.]11|56[.]12")
+NAF_REGEX=$(IFS="|"; echo "${NAF_CODES[*]}")
 
 DATE_FILTER=`date --iso-8601 --date='-2 year'`
 
@@ -29,7 +32,7 @@ for naf in $NAF; do
         select(.dateCreationUniteLegale) | \
         select(.dateCreationUniteLegale < \"${DATE_FILTER}\") | \
         select(.codeCommuneEtablissement < \"97\") | \
-        select(.activitePrincipaleEtablissement | match(\"^${naf}.*\")) | \
+        select(.activitePrincipaleEtablissement | test(\"^(${NAF_CODES[$naf]})\")) | \
         select(.coordonneeLambertAbscisseEtablissement) | \
         select(.coordonneeLambertAbscisseEtablissement != \"[ND]\") | \
         select(.coordonneeLambertAbscisseEtablissement != \"[ND]\") | \
